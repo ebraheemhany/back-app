@@ -1,7 +1,13 @@
 const pool = require("../../config/db");
 const bcrypt = require("bcrypt");
+
+// Never select password or google_id here: every signed-in user can read this
 const getUserProfileService = async (userId) => {
-  const user = await pool.query(`SELECT * FROM users WHERE id = $1`, [userId]);
+  const user = await pool.query(
+    `SELECT id, username, email, profile_image, bio, created_at
+     FROM users WHERE id = $1`,
+    [userId],
+  );
 
   if (user.rows.length === 0) {
     throw new Error("User not found");
@@ -40,7 +46,7 @@ const updateUserProfileService = async (
         profile_image = COALESCE($4 , profile_image),
          bio = COALESCE($5 , bio)
           WHERE id = $6
-     RETURNING id, username, email, created_at, password,profile_image, bio
+     RETURNING id, username, email, created_at, profile_image, bio
          
          `,
     [username, email, hashPassword, profile_image, bio, userId],

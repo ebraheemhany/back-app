@@ -5,6 +5,7 @@ const {
   getMessagesService,
   deleteMessageService,
 } = require("./chat.service");
+const { sendChatMessage } = require("../../config/socket.service");
 
 const getOrCreateConversationController = async (req, res) => {
   try {
@@ -32,16 +33,7 @@ const sendMessageController = async (req, res) => {
       content,
     );
 
-    // ✅ ابعت للـ conversation room كله (sender + receiver)
-    global.io
-      .to(`conversation_${req.params.conversationId}`)
-      .emit("new_message", message);
-
-    // ✅ ابعت للـ receiver لو مش في الـ room
-    const receiverSocketId = global.connectedUsers.get(receiverId.toString());
-    if (receiverSocketId) {
-      global.io.to(receiverSocketId).emit("new_message", message);
-    }
+    sendChatMessage(message.conversation_id, receiverId, message);
 
     res.status(201).json({ message });
   } catch (error) {

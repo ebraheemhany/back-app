@@ -77,7 +77,7 @@ const refreshTokenController = async (req, res) => {
 
 // logout controller
 const logoutController = async (req, res) => {
-  const token = req.cookies.refreshToken;
+  const token = req.body?.refreshToken || req.cookies.refreshToken;
 
   try {
     if (token) {

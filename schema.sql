@@ -114,4 +114,14 @@ CREATE TABLE IF NOT EXISTS story_views (
   UNIQUE(story_id, user_id)
 );
 
+CREATE TABLE IF NOT EXISTS saved_posts (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+  created_at TIMESTAMP DEFAULT NOW(),
+  UNIQUE(user_id, post_id)
+);
 
+-- Used by the code and present in the live database
+ALTER TABLE posts ADD COLUMN IF NOT EXISTS public_id TEXT;
+ALTER TABLE stories ADD COLUMN IF NOT EXISTS public_id TEXT;

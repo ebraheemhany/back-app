@@ -17,8 +17,11 @@ const pool = new Pool(
       }
 );
 
+// Without a listener, a dropped idle connection crashes the whole server
+pool.on("error", (err) => console.error("DB connection lost:", err.message));
+
 pool
-  .connect()
+  .query("SELECT 1")
   .then(() => console.log("✅ DB Connected"))
   .catch((err) => console.log("❌ Connection Error:", err));
 

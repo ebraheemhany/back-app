@@ -1,6 +1,9 @@
 const pool = require("../../config/db");
 const { sendOTPEmail } = require("../../config/email.service");
 const bcrypt = require("bcrypt");
+const crypto = require("crypto");
+
+const normalizeEmail = (email) => String(email ?? "").trim().toLowerCase();
 
 // send otp
 const sendOTPService = async ({ email }) => {
@@ -8,7 +11,7 @@ const sendOTPService = async ({ email }) => {
     throw new Error("Email is required");
   }
 
-  const cleanEmail = email.trim().toLowerCase();
+  const cleanEmail = normalizeEmail(email);
   // check if user not found
   const user = await pool.query(`SELECT * FROM users WHERE email = $1 `, [
     cleanEmail,
@@ -24,7 +27,7 @@ const sendOTPService = async ({ email }) => {
   ]);
 
   // send new otp
-  const otp = Math.floor(100000 + Math.random() * 900000).toString();
+  const otp = crypto.randomInt(100000, 1000000).toString();
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
   // save otp in db
@@ -43,7 +46,7 @@ const sendOTPService = async ({ email }) => {
 const verifyOTPService = async ({ email, otp }) => {
   // check if user not found
   const user = await pool.query(`SELECT * FROM users WHERE email = $1`, [
-    email,
+    normalizeEmail(email),
   ]);
 
   if (user.rows.length === 0) {
@@ -69,20 +72,25 @@ const verifyOTPService = async ({ email, otp }) => {
 };
 
 // change password
-const resetPasswordService = async ({ email, newPassword }) => {
+const resetPasswordService = async ({ email, otp, newPassword }) => {
+  if (typeof newPassword !== "string" || newPassword.length < 6) {
+    throw new Error("Password must be at least 6 characters");
+  }
   // check if user not found
   const user = await pool.query(`SELECT * FROM users WHERE email = $1`, [
-    email,
+    normalizeEmail(email),
   ]);
 
   if (user.rows.length === 0) {
     throw new Error("Email not found");
   }
-  //   check if otp is verified
+  // The code is needed again: otherwise, once the owner has confirmed it, anyone
+  // who knows the email could set the password
   const result = await pool.query(
     `SELECT * FROM password_reset_otp 
-     WHERE user_id = $1 AND is_verified = TRUE`,
-    [user.rows[0].id],
+     WHERE user_id = $1 AND otp = $2 AND is_verified = TRUE
+     AND expires_at > NOW()`,
+    [user.rows[0].id, String(otp ?? "")],
   );
 
   if (result.rows.length === 0) {
@@ -99,6 +107,11 @@ const resetPasswordService = async ({ email, newPassword }) => {
 
   // delete otp
   await pool.query(`DELETE FROM password_reset_otp WHERE user_id = $1`, [
+    user.rows[0].id,
+  ]);
+
+  // Sign out every device that used the old password
+  await pool.query(`DELETE FROM refresh_tokens WHERE user_id = $1`, [
     user.rows[0].id,
   ]);
 
