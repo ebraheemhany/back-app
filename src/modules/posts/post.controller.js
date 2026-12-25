@@ -10,6 +10,15 @@ const {
 } = require("./post.service");
 const { uploadToCloudinary, cloudinary } = require("../../config/cloudinary");
 const pool = require("../../config/db");
+
+// Reads ?limit=, falling back when it is missing or not a positive number
+const readLimit = (value, fallback) => {
+  const limit = parseInt(value, 10);
+  return limit > 0 ? Math.min(limit, 50) : fallback;
+};
+
+const CURSOR = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d+)?_\d{1,9}$/;
+
 const createPostController = async (req, res) => {
   console.log(req.user);
   try {
@@ -92,8 +101,18 @@ const deletePostController = async (req, res) => {
 
 const getAllPostsController = async (req, res) => {
   try {
-    const posts = await getAllPostsService(req.user.userId);
-    res.json({ success: true, count: posts.length, posts });
+    const { before } = req.query;
+    if (before !== undefined && !CURSOR.test(before)) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid cursor" });
+    }
+
+    const { posts, nextCursor } = await getAllPostsService(req.user.userId, {
+      limit: readLimit(req.query.limit, null),
+      before,
+    });
+    res.json({ success: true, count: posts.length, posts, nextCursor });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -196,7 +215,10 @@ const getPostsByUserIdController = async (req, res) => {
 };
 const getTrendingPostsController = async (req, res) => {
   try {
-    const posts = await getTrendingPostsService(req.user.userId);
+    const posts = await getTrendingPostsService(
+      req.user.userId,
+      readLimit(req.query.limit, 24),
+    );
     res.json({ success: true, posts });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });

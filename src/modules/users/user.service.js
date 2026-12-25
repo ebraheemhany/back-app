@@ -54,7 +54,7 @@ const updateUserProfileService = async (
 
   return update.rows[0];
 };
-// get all user
+// People to suggest: the newest members the user doesn't follow yet
 const getAllUsersService = async (currentUserId) => {
   const users = await pool.query(
     `SELECT 
@@ -62,10 +62,16 @@ const getAllUsersService = async (currentUserId) => {
       username,
       email,
       profile_image,
-      bio
+      bio,
+      FALSE AS is_following
      FROM users
      WHERE id != $1
-     ORDER BY created_at DESC`,
+       AND NOT EXISTS (
+         SELECT 1 FROM follows
+         WHERE follows.follower_id = $1 AND follows.following_id = users.id
+       )
+     ORDER BY created_at DESC
+     LIMIT 30`,
     [currentUserId],
   );
   return users.rows;

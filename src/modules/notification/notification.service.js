@@ -43,11 +43,16 @@ const getNotificationsService = async (userId) => {
       notifications.post_id,
       users.id AS sender_id,
       users.username AS sender_name,
-      users.profile_image AS sender_image
+      users.profile_image AS sender_image,
+      EXISTS (
+        SELECT 1 FROM follows
+        WHERE follows.follower_id = $1 AND follows.following_id = users.id
+      ) AS is_following
      FROM notifications
      JOIN users ON notifications.sender_id = users.id
      WHERE notifications.receiver_id = $1
      ORDER BY notifications.created_at DESC
+     LIMIT 100
      `,
     [userId],
   );

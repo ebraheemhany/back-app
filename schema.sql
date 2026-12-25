@@ -125,3 +125,13 @@ CREATE TABLE IF NOT EXISTS saved_posts (
 -- Used by the code and present in the live database
 ALTER TABLE posts ADD COLUMN IF NOT EXISTS public_id TEXT;
 ALTER TABLE stories ADD COLUMN IF NOT EXISTS public_id TEXT;
+
+-- PostgreSQL doesn't index foreign keys by itself
+CREATE INDEX IF NOT EXISTS idx_posts_created ON posts (created_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_posts_user ON posts (user_id);
+CREATE INDEX IF NOT EXISTS idx_likes_post ON likes (post_id);
+CREATE INDEX IF NOT EXISTS idx_comments_post ON comments (post_id);
+CREATE INDEX IF NOT EXISTS idx_follows_following ON follows (following_id);
+CREATE INDEX IF NOT EXISTS idx_messages_conversation ON messages (conversation_id);
+CREATE INDEX IF NOT EXISTS idx_notifications_receiver ON notifications (receiver_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_stories_user ON stories (user_id);
