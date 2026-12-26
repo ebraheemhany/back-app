@@ -1,4 +1,5 @@
 const pool = require("../../config/db");
+const { getPeoplePage } = require("../../config/paging");
 const {
   createNotificationService,
 } = require("../notification/notification.service");
@@ -56,25 +57,14 @@ const getLikesCountService = async (postId) => {
 };
 
 // get post likes and user add like
-const postLikesService = async (postId) => {
-  const post = await pool.query(`SELECT * FROM posts WHERE  id = $1`, [postId]);
+const postLikesService = async (postId, viewerId, page) => {
+  const post = await pool.query(`SELECT id FROM posts WHERE id = $1`, [postId]);
   if (post.rows.length === 0) {
     throw new Error("post not found");
   }
 
-  const likes = await pool.query(
-    `SELECT users.id , users.username , users.profile_image FROM
-     likes JOIN users ON likes.user_id = users.id  
-     WHERE likes.post_id = $1
-     ORDER BY likes.created_at DESC
-     `,
-    [postId],
-  );
-
-  return {
-    count: likes.rows.length,
-    users: likes.rows,
-  };
+  const { people, total, nextCursor } = await getPeoplePage("likes", postId, viewerId, page);
+  return { count: total, users: people, nextCursor };
 };
 
 module.exports = { createLikeService, getLikesCountService, postLikesService };

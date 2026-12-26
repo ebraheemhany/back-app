@@ -5,6 +5,7 @@ const {
   getFollowStatsService,
   isFollowingService,
 } = require("./follow.service");
+const { readPeoplePage } = require("../../config/paging");
 
 const createFollowController = async (req, res) => {
   try {
@@ -20,7 +21,11 @@ const createFollowController = async (req, res) => {
 const getFollowersController = async (req, res) => {
   try {
     const userId = req.params.userId;
-    const result = await getFollowersService(userId);
+    const result = await getFollowersService(
+      userId,
+      req.user.userId,
+      readPeoplePage(req.query),
+    );
     res.status(200).json({ success: true, ...result });
   } catch (error) {
     res.status(400).json({ message: error.message });
@@ -30,7 +35,11 @@ const getFollowersController = async (req, res) => {
 // Get Following(اللي انا بتبعهم)
 const getFollowingController = async (req, res) => {
   try {
-    const result = await getFollowingService(req.params.userId);
+    const result = await getFollowingService(
+      req.params.userId,
+      req.user.userId,
+      readPeoplePage(req.query),
+    );
     res.status(200).json({ success: true, ...result });
   } catch (error) {
     res.status(400).json({ message: error.message });

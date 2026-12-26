@@ -10,12 +10,7 @@ const {
 } = require("./post.service");
 const { uploadToCloudinary, cloudinary } = require("../../config/cloudinary");
 const pool = require("../../config/db");
-
-// Reads ?limit=, falling back when it is missing or not a positive number
-const readLimit = (value, fallback) => {
-  const limit = parseInt(value, 10);
-  return limit > 0 ? Math.min(limit, 50) : fallback;
-};
+const { readLimit } = require("../../config/paging");
 
 const CURSOR = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d+)?_\d{1,9}$/;
 

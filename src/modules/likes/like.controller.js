@@ -1,4 +1,5 @@
 const { postLikesService, createLikeService } = require("./like.service");
+const { readPeoplePage } = require("../../config/paging");
 
 const createLikesController = async (req, res) => {
   try {
@@ -16,7 +17,11 @@ const createLikesController = async (req, res) => {
 // get post likes
 const getPostLikesController = async (req, res) => {
   try {
-    const result = await postLikesService(req.params.postId);
+    const result = await postLikesService(
+      req.params.postId,
+      req.user.userId,
+      readPeoplePage(req.query),
+    );
     res.status(200).json(result);
   } catch (error) {
     res.status(400).json({ message: error.message });

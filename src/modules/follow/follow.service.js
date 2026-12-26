@@ -1,4 +1,5 @@
 const pool = require("../../config/db");
+const { getPeoplePage } = require("../../config/paging");
 const {
   createNotificationService,
 } = require("../notification/notification.service");
@@ -49,58 +50,15 @@ const createFollowService = async (followerId, followingId) => {
 };
 
 // Get Followers (مين بيتبعني)
-const getFollowersService = async (userId) => {
-  // get followers
-  const followers = await pool.query(
-    `SELECT 
-      users.id,
-      users.username,
-      users.profile_image,
-      users.bio,
-      follows.created_at
-     FROM follows
-     JOIN users ON follows.follower_id = users.id
-     WHERE follows.following_id = $1
-     ORDER BY follows.created_at DESC`,
-    [userId],
-  );
-  // total followers
-  const total = await pool.query(
-    `SELECT COUNT(*) FROM follows WHERE following_id = $1`,
-    [userId],
-  );
-  return {
-    followers: followers.rows,
-    total: parseInt(total.rows[0].count),
-  };
+const getFollowersService = async (userId, viewerId, page) => {
+  const { people, ...rest } = await getPeoplePage("followers", userId, viewerId, page);
+  return { followers: people, ...rest };
 };
 
 // Get Following (مين بتابعه)
-const getFollowingService = async (userId) => {
-  const following = await pool.query(
-    `SELECT 
-      users.id,
-      users.username,
-      users.profile_image,
-      users.bio,
-      follows.created_at
-     FROM follows
-     JOIN users ON follows.following_id = users.id
-     WHERE follows.follower_id = $1
-     ORDER BY follows.created_at DESC
-     `,
-    [userId],
-  );
-
-  const total = await pool.query(
-    `SELECT COUNT(*) FROM follows WHERE follower_id = $1`,
-    [userId],
-  );
-
-  return {
-    following: following.rows,
-    total: parseInt(total.rows[0].count),
-  };
+const getFollowingService = async (userId, viewerId, page) => {
+  const { people, ...rest } = await getPeoplePage("following", userId, viewerId, page);
+  return { following: people, ...rest };
 };
 
 // Get Follow Stats
